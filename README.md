@@ -6,7 +6,7 @@ No installation or backend required—just open it in a browser or host it on Gi
 
 ## Live Demo
 
-`https://<username>.github.io/<repository-name>/`
+`[https://<username>.github.io/<repository-name>/](https://lazy-commit-ny.github.io/AI-Training-Progress-Countdown/)`
 
 ## Features
 
