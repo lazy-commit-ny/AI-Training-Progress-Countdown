@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI学習 ETA 予測タイマー</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.35);
+      --border: #334155;
+      --danger: #f87171;
+      --success: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* メインタイマー表示 */
+    .timer-display {
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    .timer-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .timer-value {
+      font-size: 3.5rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: var(--accent);
+      margin: 0.25rem 0;
+    }
+
+    .timer-value.done {
+      color: var(--success);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+      margin-top: 1.25rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .meta-item .label {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .meta-item .value {
+      font-size: 1.05rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      margin-top: 0.15rem;
+    }
+
+    /* プログレスバー */
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .progress-track {
+      position: relative;
+      height: 18px;
+      background-color: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-estimated {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent-soft);
+      transition: width 0.4s linear;
+    }
+
+    .progress-confirmed {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 0%;
+      background-color: var(--accent);
+      transition: width 0.4s ease-out;
+    }
+
+    .progress-legend {
+      display: flex;
+      gap: 1rem;
+      margin-top: 0.6rem;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 0.35rem;
+      vertical-align: middle;
+    }
+
+    /* 入力エリア */
+    .input-group label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.75rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    input[type="text"]:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button {
+      background-color: var(--accent);
+      color: #0f172a;
+      border: none;
+      border-radius: 8px;
+      padding: 0 1.25rem;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      white-space: nowrap;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    button.secondary {
+      background-color: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 0.4rem 0.8rem;
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    button.secondary:hover {
+      color: var(--text);
+      border-color: var(--muted);
+    }
+
+    .helper-text {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.82rem;
+      margin-top: 0.45rem;
+      min-height: 1.2em;
+    }
+
+    /* 履歴 */
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+
+    .history-header h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .history-list {
+      list-style: none;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 0.85rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .history-list li {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .history-list li:last-child {
+      border-bottom: none;
+    }
+
+    .history-empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 1rem 0;
+      font-family: inherit;
+    }
+
+    @media (max-width: 520px) {
+      .timer-value {
+        font-size: 2.6rem;
+      }
+      .meta-grid {
+        grid-template-columns: 1fr;
+        gap: 0.5rem;
+      }
+      .input-row {
+        flex-direction: column;
+      }
+      button {
+        padding: 0.75rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AI学習 ETA 予測タイマー</h1>
+      <p>ステップログを貼るたびに残り時間を補正し、カウントダウンと進捗を更新します</p>
+    </header>
+
+    <!-- カウントダウン・予測情報 -->
+    <div class="card">
+      <div class="timer-display">
+        <div class="timer-label" id="statusLabel">待機中（ログを貼り付けてください）</div>
+        <div class="timer-value" id="countdown">--:--:--</div>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="label">完了予定時刻</div>
+          <div class="value" id="finishTime">--:--:--</div>
+        </div>
+        <div class="meta-item">
+          <div class="label">推定ペース</div>
+          <div class="value" id="paceValue">-- sec/step</div>
+        </div>
+        <div class="meta-item">
+          <div class="label">ステップ進捗</div>
+          <div class="value" id="stepValue">- / -</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- プログレスバー -->
+    <div class="card">
+      <div class="progress-header">
+        <span>進捗状況</span>
+        <span id="percentText">0.0%（推定 0.0%）</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-estimated" id="barEstimated"></div>
+        <div class="progress-confirmed" id="barConfirmed"></div>
+      </div>
+      <div class="progress-legend">
+        <span><span class="legend-dot" style="background: var(--accent);"></span>ログ確定分</span>
+        <span><span class="legend-dot" style="background: var(--accent-soft);"></span>推定進捗（カウントダウン連動）</span>
+      </div>
+    </div>
+
+    <!-- ログ入力 -->
+    <div class="card">
+      <div class="input-group">
+        <label for="logInput">ログを貼り付け（ペーストで自動更新・Enterでも可）</label>
+        <div class="input-row">
+          <input
+            type="text"
+            id="logInput"
+            placeholder="例: step 1/250 (0.4%) | loss: 4.7747 | 経過: 16.1秒"
+            autocomplete="off"
+          >
+          <button id="submitBtn" type="button">更新</button>
+        </div>
+        <div class="helper-text">
+          ※ 何ステップおきでも計算できます。対応例: <code>step 10/250 | 経過: 120.5秒</code> / <code>Step 10/250 | elapsed: 2m 0s</code>
+        </div>
+        <div class="error-msg" id="errorMsg"></div>
+      </div>
+    </div>
+
+    <!-- 更新履歴 -->
+    <div class="card">
+      <div class="history-header">
+        <h2>補正履歴</h2>
+        <button class="secondary" id="resetBtn" type="button">リセット</button>
+      </div>
+      <ul class="history-list" id="historyList">
+        <li class="history-empty">まだログがありません</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const state = {
+      lastStep: null,
+      lastElapsed: null,
+      totalSteps: null,
+      emaSecPerStep: null,
+      remainingSec: null,
+      targetEndTime: null, // Date.now() ベースでズレを防止
+      confirmedPct: 0,
+      estimatedStep: 0,
+      timerId: null,
+      history: []
+    };
+
+    const el = {
+      statusLabel: document.getElementById("statusLabel"),
+      countdown: document.getElementById("countdown"),
+      finishTime: document.getElementById("finishTime"),
+      paceValue: document.getElementById("paceValue"),
+      stepValue: document.getElementById("stepValue"),
+      percentText: document.getElementById("percentText"),
+      barConfirmed: document.getElementById("barConfirmed"),
+      barEstimated: document.getElementById("barEstimated"),
+      logInput: document.getElementById("logInput"),
+      submitBtn: document.getElementById("submitBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      errorMsg: document.getElementById("errorMsg"),
+      historyList: document.getElementById("historyList")
+    };
+
+    // 経過時間のパース（秒・分・時間に対応）
+    function parseElapsedSeconds(text) {
+      // パターン1: "経過: 16.1秒" や "elapsed: 16.1s"
+      const secOnly = text.match(/(?:経過|elapsed)\s*[:：]?\s*([0-9]+(?:\.[0-9]+)?)\s*(?:秒|s|sec)/i);
+      if (secOnly) return parseFloat(secOnly[1]);
+
+      // パターン2: "経過: 1分23秒" や "1h 2m 3s"
+      const hms = text.match(/(?:経過|elapsed)\s*[:：]?\s*(?:(\d+)\s*(?:時間|h))?\s*(?:(\d+)\s*(?:分|m))?\s*(?:([0-9]+(?:\.[0-9]+)?)\s*(?:秒|s))?/i);
+      if (hms && (hms[1] || hms[2] || hms[3])) {
+        const h = parseFloat(hms[1] || 0);
+        const m = parseFloat(hms[2] || 0);
+        const s = parseFloat(hms[3] || 0);
+        return h * 3600 + m * 60 + s;
+      }
+
+      // パターン3: "01:23" または "01:02:03"
+      const colon = text.match(/(?:経過|elapsed)\s*[:：]?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?/i);
+      if (colon) {
+        if (colon[3] !== undefined) {
+          return parseInt(colon[1], 10) * 3600 + parseInt(colon[2], 10) * 60 + parseInt(colon[3], 10);
+        }
+        return parseInt(colon[1], 10) * 60 + parseInt(colon[2], 10);
+      }
+
+      return null;
+    }
+
+    function parseLog(rawText) {
+      const stepMatch = rawText.match(/step\s*(\d+)\s*\/\s*(\d+)/i);
+      if (!stepMatch) {
+        return { error: "step X/Y の形式が見つかりませんでした。" };
+      }
+      const step = parseInt(stepMatch[1], 10);
+      const total = parseInt(stepMatch[2], 10);
+      if (total <= 0 || step < 0 || step > total) {
+        return { error: "step / total の数値が正しくありません。" };
+      }
+
+      const elapsed = parseElapsedSeconds(rawText);
+      if (elapsed === null || isNaN(elapsed) || elapsed < 0) {
+        return { error: "経過時間（例: 経過: 16.1秒）が見つかりませんでした。" };
+      }
+
+      return { step, total, elapsed };
+    }
+
+    function formatDuration(totalSeconds) {
+      const sec = Math.max(0, Math.round(totalSeconds));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      return [h, m, s].map(v => String(v).padStart(2, "0")).join(":");
+    }
+
+    function formatClockTime(timestampMs) {
+      const d = new Date(timestampMs);
+      return d.toLocaleTimeString("ja-JP", { hour12: false });
+    }
+
+    function renderHistory() {
+      if (state.history.length === 0) {
+        el.historyList.innerHTML = `<li class="history-empty">まだログがありません</li>`;
+        return;
+      }
+      el.historyList.innerHTML = state.history
+        .slice()
+        .reverse()
+        .map(item => `<li><span>${item.label}</span><span>${item.detail}</span></li>`)
+        .join("");
+    }
+
+    function updateTick() {
+      if (state.targetEndTime === null || state.totalSteps === null) return;
+
+      const now = Date.now();
+      const remSec = Math.max(0, (state.targetEndTime - now) / 1000);
+      el.countdown.textContent = formatDuration(remSec);
+
+      if (remSec <= 0) {
+        el.countdown.classList.add("done");
+        el.statusLabel.textContent = "完了予定時刻に到達しました";
+        el.barEstimated.style.width = "100%";
+        el.percentText.textContent = `${state.confirmedPct.toFixed(1)}%（推定 100.0%）`;
+        return;
+      }
+
+      // 推定進捗の計算
+      if (state.emaSecPerStep && state.emaSecPerStep > 0) {
+        const estRemainingSteps = remSec / state.emaSecPerStep;
+        const estStep = Math.min(state.totalSteps, Math.max(state.lastStep, state.totalSteps - estRemainingSteps));
+        const estPct = (estStep / state.totalSteps) * 100;
+        el.barEstimated.style.width = `${estPct.toFixed(2)}%`;
+        el.percentText.textContent = `${state.confirmedPct.toFixed(1)}%（推定 ${estPct.toFixed(1)}%）`;
+      }
+    }
+
+    function handleLogSubmit() {
+      const raw = el.logInput.value.trim();
+      if (!raw) return;
+
+      const parsed = parseLog(raw);
+      if (parsed.error) {
+        el.errorMsg.textContent = parsed.error;
+        return;
+      }
+      el.errorMsg.textContent = "";
+
+      const { step, total, elapsed } = parsed;
+      state.totalSteps = total;
+      state.confirmedPct = (step / total) * 100;
+      el.barConfirmed.style.width = `${state.confirmedPct.toFixed(2)}%`;
+      el.stepValue.textContent = `${step} / ${total}`;
+
+      if (step >= total) {
+        state.lastStep = step;
+        state.lastElapsed = elapsed;
+        state.targetEndTime = Date.now();
+        el.countdown.textContent = "00:00:00";
+        el.countdown.classList.add("done");
+        el.statusLabel.textContent = "学習完了！";
+        el.barEstimated.style.width = "100%";
+        el.percentText.textContent = "100.0%";
+        el.finishTime.textContent = formatClockTime(Date.now());
+        if (state.timerId) clearInterval(state.timerId);
+        state.history.push({ label: `step ${step}/${total}`, detail: "完了" });
+        renderHistory();
+        el.logInput.value = "";
+        return;
+      }
+
+      el.countdown.classList.remove("done");
+
+      let intervalPace = null;
+      if (state.lastStep !== null && step > state.lastStep && elapsed >= state.lastElapsed) {
+        const dStep = step - state.lastStep;
+        const dTime = elapsed - state.lastElapsed;
+        intervalPace = dTime / dStep;
+
+        // ウォームアップを含む初回だけの場合は今回の区間速度を優先、以降は移動平均(EMA)
+        if (state.history.length === 1) {
+          state.emaSecPerStep = intervalPace;
+        } else {
+          const alpha = 0.65; // 直近の速度を重視
+          state.emaSecPerStep = alpha * intervalPace + (1 - alpha) * state.emaSecPerStep;
+        }
+        el.statusLabel.textContent = "カウントダウン中（区間速度で補正済み）";
+        state.history.push({
+          label: `step ${state.lastStep} → ${step}`,
+          detail: `${intervalPace.toFixed(2)} sec/step`
+        });
+      } else {
+        // 初回ログ（またはリセット後）は全体平均で暫定予測
+        const avgPace = step > 0 ? elapsed / step : elapsed;
+        state.emaSecPerStep = avgPace;
+        el.statusLabel.textContent = "カウントダウン中（暫定予測・次のログで補正）";
+        state.history.push({
+          label: `step ${step} (初回)`,
+          detail: `暫定 ${avgPace.toFixed(2)} sec/step`
+        });
+      }
+
+      state.lastStep = step;
+      state.lastElapsed = elapsed;
+
+      const remainingSteps = total - step;
+      const remainingSec = remainingSteps * state.emaSecPerStep;
+      state.targetEndTime = Date.now() + remainingSec * 1000;
+
+      el.paceValue.textContent = `${state.emaSecPerStep.toFixed(2)} sec/step`;
+      el.finishTime.textContent = formatClockTime(state.targetEndTime);
+
+      renderHistory();
+      updateTick();
+
+      if (state.timerId) clearInterval(state.timerId);
+      state.timerId = setInterval(updateTick, 1000);
+
+      el.logInput.value = "";
+    }
+
+    function resetAll() {
+      if (state.timerId) clearInterval(state.timerId);
+      state.lastStep = null;
+      state.lastElapsed = null;
+      state.totalSteps = null;
+      state.emaSecPerStep = null;
+      state.remainingSec = null;
+      state.targetEndTime = null;
+      state.confirmedPct = 0;
+      state.history = [];
+
+      el.statusLabel.textContent = "待機中（ログを貼り付けてください）";
+      el.countdown.textContent = "--:--:--";
+      el.countdown.classList.remove("done");
+      el.finishTime.textContent = "--:--:--";
+      el.paceValue.textContent = "-- sec/step";
+      el.stepValue.textContent = "- / -";
+      el.percentText.textContent = "0.0%（推定 0.0%）";
+      el.barConfirmed.style.width = "0%";
+      el.barEstimated.style.width = "0%";
+      el.errorMsg.textContent = "";
+      el.logInput.value = "";
+      renderHistory();
+    }
+
+    el.submitBtn.addEventListener("click", handleLogSubmit);
+    el.resetBtn.addEventListener("click", resetAll);
+    el.logInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") handleLogSubmit();
+    });
+    // ペーストした瞬間に自動更新
+    el.logInput.addEventListener("paste", () => {
+      setTimeout(handleLogSubmit, 0);
+    });
+  </script>
+</body>
+</html>
