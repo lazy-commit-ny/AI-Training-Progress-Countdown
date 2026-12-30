@@ -1,4 +1,4 @@
-# AI Training ETA Timer
+# AI Training Progress Countdown
 
 A lightweight, single-file web app that estimates the remaining time for AI/ML training runs. Paste your training logs as they appear to automatically calibrate the pace, count down in real time, and visualize progress.
 
@@ -6,7 +6,7 @@ No installation or backend required—just open it in a browser or host it on Gi
 
 ## Live Demo
 
-`https://lazy-commit-ny.github.io/AI-Training-Progress-Countdown/`
+https://lazy-commit-ny.github.io/AI-Training-Progress-Countdown/
 
 ## Features
 
@@ -28,3 +28,22 @@ step 1/250 (0.4%) | loss: 4.7747 | 経過: 16.1秒
 step 10/250 | 経過: 120.5秒
 Step 10/250 | elapsed: 2m 0s
 step 50/250 | elapsed: 05:12
+```
+
+## How to Use
+
+1. Open the app in your browser via GitHub Pages.
+2. Copy a progress line from your training terminal and paste it into the input box.
+3. Each time a new step log appears, paste it in—the timer and progress bar will recalibrate automatically.
+4. Click **リセット (Reset)** when starting a new run.
+
+## Deployment (GitHub Pages)
+
+1. Push `index.html` and `README.md` to your GitHub repository.
+2. Go to **Settings** → **Pages**.
+3. Under **Build and deployment**, select **Deploy from a branch**, choose `main` and `/(root)`, then click **Save**.
+4. After a short wait, the app will be live at your GitHub Pages URL.
+
+## License
+
+MIT
